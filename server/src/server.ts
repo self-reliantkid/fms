@@ -1,5 +1,6 @@
 import express from "express";
 import { readingSchema } from "./reading.ts";
+import { db } from "./db.ts";
 
 const app = express();
 app.use(express.json());
@@ -8,14 +9,24 @@ app.get("/", (req, res) => {
     res.send("FMS is running");
 });
 
-app.post("/readings", (req, res) => {
+app.post("/readings", async (req, res) => {
     const result = readingSchema.safeParse(req.body);
     if (!result.success) {
         res.status(400).json({ error: result.error.issues });
         return;
     }
-    console.log(result.data);
+    await db.execute({
+        sql: `INSERT INTO readings (id, node_id, time_measured, soil_moisture_percent, air_temp_c, humidity_percent, light_lux, soil_ph)
+        VALUES (:id, :node, :time_measured, :soil_moisture_percent, :air_temp_c, :humidity_percent, :light_lux, :soil_ph)
+        ON CONFLICT (id) DO NOTHING`,
+        args: result.data,
+    });
     res.json({ message: "got it" });
+});
+
+app.get("/readings", async (req, res) => {
+    const result = await db.execute("SELECT * FROM readings");
+    res.json(result.rows);
 });
 
 app.listen(3001, () => {
