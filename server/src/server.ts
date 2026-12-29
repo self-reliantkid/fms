@@ -1,7 +1,7 @@
 import express from "express";
 import { readingSchema } from "./reading.ts";
 import { db } from "./db.ts";
-import { daysSince, findStage, getAdvice, type Stage } from "./advice.ts";
+import { daysSince, findStage, getAdvice, sensorAdvice, type Stage } from "./advice.ts";
 import { farmSchema } from "./farm.ts";
 
 const app = express();
@@ -18,7 +18,7 @@ app.put("/farms/:id", async (req, res) => {
         res.status(400).json({ error: result.error.issues });
         return;
     }
-    
+
     await db.execute({
         sql: "UPDATE farms SET name = ?, zone = ?, soil_type = ? WHERE id = ?",
         args: [result.data.name, result.data.zone, result.data.soil_type, req.params.id],
@@ -95,7 +95,10 @@ app.get("/farms/:id/advice", async (req, res) => {
         return;
     }
 
-    const advice = getAdvice(stage, Number(reading.soil_moisture_percent), Number(reading.air_temp_c));
+    const quiet = sensorAdvice(String(reading.time_measured));
+    const advice = quiet !== null
+        ? [quiet]
+        : getAdvice(stage, Number(reading.soil_moisture_percent), Number(reading.air_temp_c));
 
     res.json({
         farm: planting.farm_name,

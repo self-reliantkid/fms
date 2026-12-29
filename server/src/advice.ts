@@ -6,6 +6,13 @@ export type Stage = {
     temp_serious: number | null;
 };
 
+export type Advice = {
+    kind: "water" | "heat" | "sensor";
+    title: string;
+    reason: string;
+};
+
+
 export function findStage(stages: Stage[], days: number): Stage | undefined {
     let result: Stage | undefined;
 
@@ -19,17 +26,29 @@ export function findStage(stages: Stage[], days: number): Stage | undefined {
 }
 
 
-export function getAdvice(stage: Stage, soilMoisture: number, airTemp: number): string[] {
-    const advice: string[] = [];
+export function getAdvice(stage: Stage, soilMoisture: number, airTemp: number): Advice[] {
+    const advice: Advice[] = [];
 
     if (soilMoisture < stage.irrigate_below_percent) {
-        advice.push("Irrigate today");
+        advice.push({
+            kind: "water",
+            title: "Irrigate today",
+            reason: `Soil is at ${Math.round(soilMoisture)}%. It needs at least ${stage.irrigate_below_percent}%.`,
+        });
     }
     if (stage.temp_serious !== null && airTemp >= stage.temp_serious) {
-        advice.push("Dangerous heat");
+        advice.push({
+            kind: "heat",
+            title: "Dangerous heat",
+            reason: `It is ${Math.round(airTemp)}°C, which can harm your crops. Keep the soil moist.`,
+        });
     }
     else if (stage.temp_warn !== null && airTemp >= stage.temp_warn) {
-        advice.push("Hot day, keep the soil moist")
+        advice.push({
+            kind: "heat",
+            title: "Keep the soil moist",
+            reason: `Temperature is at ${Math.round(airTemp)}°C. It is a very hot day.`,
+        })
     }
 
     return advice;
@@ -39,4 +58,18 @@ export function getAdvice(stage: Stage, soilMoisture: number, airTemp: number): 
 export function daysSince(date: string): number {
     const msPerDay = 24 * 60 * 60 * 1000;
     return Math.floor((Date.now() - Date.parse(date)) / msPerDay);
+}
+
+
+export function sensorAdvice(timeMeasured: string): Advice | null {
+    const hours = (Date.now() - Date.parse(timeMeasured)) / (60 * 60 * 1000);
+    if (hours > 6) {
+        return {
+            kind: "sensor",
+            title: "Check your sensor",
+            reason: `No new figures for ${Math.floor(hours)} hours, so today's advice may be wrong.`,
+        };
+    }
+
+    return null;
 }
