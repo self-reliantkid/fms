@@ -2,12 +2,51 @@ import express from "express";
 import { readingSchema } from "./reading.ts";
 import { db } from "./db.ts";
 import { daysSince, findStage, getAdvice, type Stage } from "./advice.ts";
+import { farmSchema } from "./farm.ts";
 
 const app = express();
 app.use(express.json());
 
 app.get("/", (req, res) => {
     res.send("FMS is running");
+});
+
+
+app.put("/farms/:id", async (req, res) => {
+    const result = farmSchema.safeParse(req.body);
+    if (!result.success) {
+        res.status(400).json({ error: result.error.issues });
+        return;
+    }
+    
+    await db.execute({
+        sql: "UPDATE farms SET name = ?, zone = ?, soil_type = ? WHERE id = ?",
+        args: [result.data.name, result.data.zone, result.data.soil_type, req.params.id],
+    });
+
+    await db.execute({
+        sql: "UPDATE plantings SET planted_on = ? WHERE farm_id = ?",
+        args: [result.data.planted_on, req.params.id],
+    });
+
+    res.json({ message: "saved" })
+});
+
+
+app.get("/farms/:id", async (req, res) => {
+    const farms = await db.execute({
+        sql: `SELECT farms.id, farms.name, farms.zone, farms.soil_type, plantings.crop_id, plantings.planted_on
+        FROM farms LEFT JOIN plantings ON plantings.farm_id = farms.id
+        WHERE farms.id = ?`,
+        args: [req.params.id],
+    });
+
+    if (farms.rows.length === 0) {
+        res.status(404).json({ error: "farm not found" });
+        return;
+    }
+
+    res.json(farms.rows[0]);
 });
 
 
