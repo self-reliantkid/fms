@@ -25,7 +25,7 @@ app.put("/farms/:id", async (req, res) => {
     });
 
     if (updated.rowsAffected === 0) {
-        res.status(400).json({ error: "farm not found" });
+        res.status(404).json({ error: "farm not found" });
         return;
     }
 
