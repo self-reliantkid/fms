@@ -8,7 +8,7 @@ type FarmAdvice = {
     stage: string;
     days: number;
     irrigate_below_percent: number;
-    advice: string[];
+    advice: { kind: "water" | "heat"; title: string; reason: string }[];
     reading: {
         time_measured: string;
         soil_moisture_percent: number;
@@ -77,18 +77,20 @@ export function Today() {
         return <p>Loading...</p>;
     }
 
+    const main = data.advice[0];
+    const colour = main === undefined ? "bg-good" : main.kind === "water" ? "bg-irrigate" : "bg-heat";
+
     return (
         <main className="flex flex-1 flex-col">
-            <section className={`${data.advice.length === 0 ? "bg-good" : "bg-irrigate"} flex h-111 flex-col justify-between px-7 py-9 text-white`}>
+            <section className={`${colour} flex h-111 flex-col justify-between px-7 py-9 text-white`}>
                 <div>
                     <p className="text-[17px] font-semibold">{data.farm}</p>
                     <p className="mt-2 text-[25px] font-bold">Your {data.crop} is {data.stage}</p>
                     <p className="text-[17px]">Day {data.days} since planting</p>
                 </div>
                 <div>
-                    <h1 className="mb-4 text-[62px] leading-none font-extrabold tracking-tight">{data.advice[0] ?? "Nothing to do today"}</h1>
-                    <p className="text-[21px] font-semibold">Soil is at {Math.round(data.reading.soil_moisture_percent)}%</p>
-                    <p className="text-[21px] font-semibold">{data.reading.soil_moisture_percent < data.irrigate_below_percent ? `Maize needs at least ${data.irrigate_below_percent}%` : `Your ${data.crop} has enough water`}</p>
+                    <h1 className="mb-4 text-[62px] leading-none font-extrabold tracking-tight">{main?.title ?? "Nothing to do today"}</h1>
+                    <p className="text-[21px] font-semibold">{main?.reason ?? `Soil is at ${Math.round(data.reading.soil_moisture_percent)}%. Your ${data.crop} has enough water.`}</p>
                 </div>
             </section>
             <section className="flex flex-1 flex-col justify-between px-7 py-8">
@@ -96,7 +98,7 @@ export function Today() {
                     <Figure label="Soil moisture" value={`${Math.round(data.reading.soil_moisture_percent)}%`} />
                     <Figure label="Air" value={`${Math.round(data.reading.air_temp_c)} °C`} />
                     <Figure label="Humidity" value={`${Math.round(data.reading.humidity_percent)}%`} />
-                    <Figure label="Soil moisture" value={sunlightWord(data.reading.light_lux)} />
+                    <Figure label="Sunlight" value={sunlightWord(data.reading.light_lux)} />
                 </div>
                 <p className="text-base text-muted">Updated {timeAgo(data.reading.time_measured)}</p>
             </section>
