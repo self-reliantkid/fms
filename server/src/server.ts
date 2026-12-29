@@ -13,7 +13,11 @@ app.get("/", (req, res) => {
 
 app.get("/farms/:id/advice", async (req, res) => {
     const plantings = await db.execute({
-        sql: "SELECT * FROM plantings WHERE farm_id = ?",
+        sql: `SELECT plantings.*, farms.name AS farm_name, crops.name AS crop_name
+        FROM plantings
+        JOIN farms ON farms.id = plantings.farm_id
+        JOIN crops ON crops.id = plantings.crop_id
+        WHERE plantings.farm_id = ?`,
         args: [req.params.id],
     });
 
@@ -55,9 +59,13 @@ app.get("/farms/:id/advice", async (req, res) => {
     const advice = getAdvice(stage, Number(reading.soil_moisture_percent), Number(reading.air_temp_c));
 
     res.json({
+        farm: planting.farm_name,
+        crop: planting.crop_name,
         stage: stage.stage,
-        time_measured: reading.time_measured,
+        days,
+        irrigate_below_percent: stage.irrigate_below_percent,
         advice,
+        reading,
     });
 });
 
