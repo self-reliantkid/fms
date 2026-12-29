@@ -34,3 +34,9 @@ export function getAdvice(stage: Stage, soilMoisture: number, airTemp: number): 
 
     return advice;
 }
+
+
+export function daysSince(date: string): number {
+    const msPerDay = 24 * 60 * 60 * 1000;
+    return Math.floor((Date.now() - Date.parse(date)) / msPerDay);
+}

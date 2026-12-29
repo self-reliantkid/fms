@@ -1,12 +1,64 @@
 import express from "express";
 import { readingSchema } from "./reading.ts";
 import { db } from "./db.ts";
+import { daysSince, findStage, getAdvice, type Stage } from "./advice.ts";
 
 const app = express();
 app.use(express.json());
 
 app.get("/", (req, res) => {
     res.send("FMS is running");
+});
+
+
+app.get("/farms/:id/advice", async (req, res) => {
+    const plantings = await db.execute({
+        sql: "SELECT * FROM plantings WHERE farm_id = ?",
+        args: [req.params.id],
+    });
+
+    if (plantings.rows.length === 0) {
+        res.status(404).json({ error: "nothing planted" });
+        return;
+    }
+
+    const planting = plantings.rows[0];
+
+    const cropStages = await db.execute({
+        sql: "SELECT * FROM crop_stages WHERE crop_id = ? ORDER BY start_day",
+        args: [Number(planting.crop_id)],
+    });
+
+    const newestReadings = await db.execute({
+        sql: `SELECT readings.* FROM readings
+        JOIN nodes ON nodes.id = readings.node_id
+        WHERE nodes.farm_id = ?
+        ORDER BY time_measured DESC
+        LIMIT 1`,
+        args: [req.params.id],
+    });
+
+    if (newestReadings.rows.length === 0) {
+        res.status(404).json({ error: "no readings yet" });
+        return;
+    }
+
+    const reading = newestReadings.rows[0];
+    const days = daysSince(String(planting.planted_on));
+    const stage = findStage(cropStages.rows as unknown as Stage[], days);
+
+    if (stage === undefined) {
+        res.status(404).json({ error: "no stage found" });
+        return;
+    }
+
+    const advice = getAdvice(stage, Number(reading.soil_moisture_percent), Number(reading.air_temp_c));
+
+    res.json({
+        stage: stage.stage,
+        time_measured: reading.time_measured,
+        advice,
+    });
 });
 
 
