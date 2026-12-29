@@ -12,7 +12,7 @@ test("dry soil says irrigate", () => {
 }); 
 
 test("dry soil and 36 degC", () => {
-    assert.deepEqual(getAdvice(flowering, 30, 36).map((a) => a.title), ["Irrigate today", "Hot day, keep the soil moist"]);
+    assert.deepEqual(getAdvice(flowering, 30, 36).map((a) => a.title), ["Irrigate today", "Keep the soil moist"]);
 });
 
 test("39 degC with moist soil", () => {
