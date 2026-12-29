@@ -2,6 +2,7 @@ import { createClient } from "@libsql/client";
 
 export const db = createClient({ url: "file:fms.db" });
 
+
 await db.execute(`
   CREATE TABLE IF NOT EXISTS farms (
     id INTEGER PRIMARY KEY,
@@ -11,12 +12,14 @@ await db.execute(`
   ) STRICT
 `);
 
+
 await db.execute(`
   CREATE TABLE IF NOT EXISTS nodes (
     id TEXT PRIMARY KEY NOT NULL,
     farm_id INTEGER NOT NULL REFERENCES farms (id)
   ) STRICT
 `);
+
 
 await db.execute(`
   CREATE TABLE IF NOT EXISTS readings (
@@ -29,4 +32,29 @@ await db.execute(`
     light_lux REAL NOT NULL,
     soil_ph REAL NOT NULL
   ) STRICT  
+`);
+
+
+await db.execute(`
+  CREATE TABLE IF NOT EXISTS crops (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    ph_min REAL NOT NULL,
+    ph_max REAL NOT NULL
+  ) STRICT
+`);
+
+
+await db.execute(`
+  CREATE TABLE IF NOT EXISTS crop_stages (
+    id INTEGER PRIMARY KEY,
+    crop_id INTEGER NOT NULL REFERENCES crops (id),
+    stage TEXT NOT NULL,
+    start_day INTEGER NOT NULL,
+    temp_best_min REAL NOT NULL,
+    temp_best_max REAL NOT NULL,
+    temp_warn REAL,
+    temp_serious REAL,
+    irrigate_below_percent REAL NOT NULL
+  ) STRICT
 `);
