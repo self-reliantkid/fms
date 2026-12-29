@@ -25,7 +25,7 @@ await db.execute({
 await db.execute({
     sql: `INSERT OR IGNORE INTO crop_stages (id, crop_id, stage, start_day, temp_best_min, temp_best_max, temp_warn, temp_serious, irrigate_below_percent)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    args: [1, 1, "germination", 0, 28, 32, null, null, 50],
+    args: [1, 1, "germinating", 0, 28, 32, null, null, 50],
 });
 
 
