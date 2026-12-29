@@ -8,7 +8,7 @@ type FarmAdvice = {
     stage: string;
     days: number;
     irrigate_below_percent: number;
-    advice: { kind: "water" | "heat"; title: string; reason: string }[];
+    advice: { kind: "water" | "heat" | "sensor"; title: string; reason: string }[];
     reading: {
         time_measured: string;
         soil_moisture_percent: number;
@@ -82,7 +82,8 @@ export function Today() {
     }
 
     const main = data.advice[0];
-    const colour = main === undefined ? "bg-good" : main.kind === "water" ? "bg-irrigate" : "bg-heat";
+    const colours = { water: "bg-irrigate", heat: "bg-heat", sensor: "bg-quiet" };
+    const colour = main === undefined ? "bg-good" : colours[main.kind];
 
     return (
         <main className="flex flex-1 flex-col">

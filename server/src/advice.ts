@@ -7,7 +7,7 @@ export type Stage = {
 };
 
 export type Advice = {
-    kind: "water" | "heat";
+    kind: "water" | "heat" | "sensor";
     title: string;
     reason: string;
 };
@@ -58,4 +58,18 @@ export function getAdvice(stage: Stage, soilMoisture: number, airTemp: number): 
 export function daysSince(date: string): number {
     const msPerDay = 24 * 60 * 60 * 1000;
     return Math.floor((Date.now() - Date.parse(date)) / msPerDay);
+}
+
+
+export function sensorAdvice(timeMeasured: string): Advice | null {
+    const hours = (Date.now() - Date.parse(timeMeasured)) / (60 * 60 * 1000);
+    if (hours > 6) {
+        return {
+            kind: "sensor",
+            title: "Check your sensor",
+            reason: `No new figures for ${Math.floor(hours)} hours, so today's advice may be wrong.`,
+        };
+    }
+
+    return null;
 }
