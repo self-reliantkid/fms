@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { timeAgo } from "./format.ts";
 
 type Farm = {
     name: string;
     zone: string;
     soil_type: string;
     planted_on: string;
+    last_reading: string | null;
 };
 
 const fieldStyle = "h-[50px] w-full rounded-lg border border-gray-500 px-3.5 text-lg font-semibold text-black";
@@ -12,9 +14,24 @@ const fieldStyle = "h-[50px] w-full rounded-lg border border-gray-500 px-3.5 tex
 export function Settings() {
     const [farm, setFarm] = useState<Farm | null>(null);
     const [status, setStatus] = useState("");
+    const [error, setError] = useState(false);
 
     useEffect(() => {
-        fetch("/api/farms/1").then((response) => response.json()).then(setFarm);
+        async function load() {
+            try {
+                const response = await fetch("/api/farms/1");
+
+                if (response.ok) {
+                    setFarm(await response.json());
+                } else {
+                    setError(true);
+                }
+            } catch {
+                setError(true);
+            }
+        }
+
+        load();
     }, []);
 
     async function save() {
@@ -33,6 +50,15 @@ export function Settings() {
         } catch {
             setStatus("Can't connect right now. Try again later.");
         }
+    }
+
+    if (error) {
+        return (
+            <main className="flex flex-1 flex-col justify-center gap-3 px-7">
+                <h1 className="text-4xl font-extrabold">Can't load your farm</h1>
+                <p className="text-lg text-muted">Check your internet and try again.</p>
+            </main>
+        );
     }
 
     if (farm === null) {
@@ -76,6 +102,13 @@ export function Settings() {
                 Save changes
             </button>
             <p role="status" className="text-center text-muted">{status}</p>
+
+            <section className="mt-auto border-t border-gray-300 pt-5">
+                <h2 className="text-lg font-bold">Sensor</h2>
+                <p className="text-muted">
+                    {farm.last_reading === null ? "No figures yet" : `Last heard from ${timeAgo(farm.last_reading)}`}
+                </p>
+            </section>
         </main>
     );
 }
