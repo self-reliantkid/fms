@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@import "@fontsource-variable/hanken-grotesk";
+
+@theme {
+    --color-irrigate: #0B4F8F;
+    --color-good: #1D6A3C;
+    --color-muted: #4A5A52;
+    --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+}

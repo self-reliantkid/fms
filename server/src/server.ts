@@ -2,6 +2,7 @@ import express from "express";
 import { readingSchema } from "./reading.ts";
 import { db } from "./db.ts";
 import { daysSince, findStage, getAdvice, type Stage } from "./advice.ts";
+import { farmSchema } from "./farm.ts";
 
 const app = express();
 app.use(express.json());
@@ -11,9 +12,51 @@ app.get("/", (req, res) => {
 });
 
 
+app.put("/farms/:id", async (req, res) => {
+    const result = farmSchema.safeParse(req.body);
+    if (!result.success) {
+        res.status(400).json({ error: result.error.issues });
+        return;
+    }
+    
+    await db.execute({
+        sql: "UPDATE farms SET name = ?, zone = ?, soil_type = ? WHERE id = ?",
+        args: [result.data.name, result.data.zone, result.data.soil_type, req.params.id],
+    });
+
+    await db.execute({
+        sql: "UPDATE plantings SET planted_on = ? WHERE farm_id = ?",
+        args: [result.data.planted_on, req.params.id],
+    });
+
+    res.json({ message: "saved" })
+});
+
+
+app.get("/farms/:id", async (req, res) => {
+    const farms = await db.execute({
+        sql: `SELECT farms.id, farms.name, farms.zone, farms.soil_type, plantings.crop_id, plantings.planted_on
+        FROM farms LEFT JOIN plantings ON plantings.farm_id = farms.id
+        WHERE farms.id = ?`,
+        args: [req.params.id],
+    });
+
+    if (farms.rows.length === 0) {
+        res.status(404).json({ error: "farm not found" });
+        return;
+    }
+
+    res.json(farms.rows[0]);
+});
+
+
 app.get("/farms/:id/advice", async (req, res) => {
     const plantings = await db.execute({
-        sql: "SELECT * FROM plantings WHERE farm_id = ?",
+        sql: `SELECT plantings.*, farms.name AS farm_name, crops.name AS crop_name
+        FROM plantings
+        JOIN farms ON farms.id = plantings.farm_id
+        JOIN crops ON crops.id = plantings.crop_id
+        WHERE plantings.farm_id = ?`,
         args: [req.params.id],
     });
 
@@ -55,9 +98,13 @@ app.get("/farms/:id/advice", async (req, res) => {
     const advice = getAdvice(stage, Number(reading.soil_moisture_percent), Number(reading.air_temp_c));
 
     res.json({
+        farm: planting.farm_name,
+        crop: planting.crop_name,
         stage: stage.stage,
-        time_measured: reading.time_measured,
+        days,
+        irrigate_below_percent: stage.irrigate_below_percent,
         advice,
+        reading,
     });
 });
 
