@@ -42,6 +42,14 @@ await db.execute({
     args: [3, 1, "flowering", 50, 30, 30, 35, 38, 50],
 });
 
+
+await db.execute({
+    sql: `INSERT OR IGNORE INTO plantings (id, farm_id, crop_id, planted_on)
+    VALUES (?, ?, ?, ?)`,
+    args: [1, 1, 1, "2026-11-04"],
+});
+
+
 const stages = await db.execute("SELECT stage, start_day, temp_warn FROM crop_stages");
 console.log(stages.rows);
 console.log("Seeded");

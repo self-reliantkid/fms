@@ -58,3 +58,13 @@ await db.execute(`
     irrigate_below_percent REAL NOT NULL
   ) STRICT
 `);
+
+
+await db.execute(`
+  CREATE TABLE IF NOT EXISTS plantings (
+    id INTEGER PRIMARY KEY,
+    farm_id INTEGER NOT NULL REFERENCES farms (id),
+    crop_id INTEGER NOT NULL REFERENCES crops (id),
+    planted_on TEXT NOT NULL
+  ) STRICT
+`);

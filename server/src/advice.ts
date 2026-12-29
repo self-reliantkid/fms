@@ -1,0 +1,36 @@
+export type Stage = {
+    stage: string;
+    start_day: number;
+    irrigate_below_percent: number;
+    temp_warn: number | null;
+    temp_serious: number | null;
+};
+
+export function findStage(stages: Stage[], days: number): Stage | undefined {
+    let result: Stage | undefined;
+
+    for (const stage of stages) {
+        if (days >= stage.start_day) {
+            result = stage;
+        }
+    }
+
+    return result;
+}
+
+
+export function getAdvice(stage: Stage, soilMoisture: number, airTemp: number): string[] {
+    const advice: string[] = [];
+
+    if (soilMoisture < stage.irrigate_below_percent) {
+        advice.push("Irrigate today");
+    }
+    if (stage.temp_serious !== null && airTemp >= stage.temp_serious) {
+        advice.push("Dangerous heat");
+    }
+    else if (stage.temp_warn !== null && airTemp >= stage.temp_warn) {
+        advice.push("Hot day, keep the soil moist")
+    }
+
+    return advice;
+}
