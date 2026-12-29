@@ -1,0 +1,10 @@
+{
+    "id": "node-01-0000001",
+    "node": "node-01",
+    "time_measured": "2026-12-28T14:00:00Z",
+    "soil_moisture_percent": 30,
+    "air_temp_c": 31,
+    "humidity_percent": 56,
+    "light_lux": 45000,
+    "soil_ph": 6.2
+}
