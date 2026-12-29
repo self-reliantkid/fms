@@ -35,9 +35,10 @@ app.put("/farms/:id", async (req, res) => {
 
 app.get("/farms/:id", async (req, res) => {
     const farms = await db.execute({
-        sql: `SELECT farms.id, farms.name, farms.zone, farms.soil_type, plantings.crop_id, plantings.planted_on
-        FROM farms LEFT JOIN plantings ON plantings.farm_id = farms.id
-        WHERE farms.id = ?`,
+        sql: `SELECT farms.id, farms.name, farms.zone, farms.soil_type, plantings.crop_id, plantings.planted_on,
+        (SELECT MAX(time_measured) FROM readings JOIN nodes ON nodes.id = readings.node_id
+        WHERE nodes.farm_id = farms.id) AS last_reading
+        FROM farms LEFT JOIN plantings ON plantings.farm_id = farms.id WHERE farms.id = ?`,
         args: [req.params.id],
     });
 

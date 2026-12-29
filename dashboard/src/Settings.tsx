@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { timeAgo } from "./format.ts";
 
 type Farm = {
     name: string;
     zone: string;
     soil_type: string;
     planted_on: string;
+    last_reading: string | null;
 };
 
 const fieldStyle = "h-[50px] w-full rounded-lg border border-gray-500 px-3.5 text-lg font-semibold text-black";
@@ -100,6 +102,13 @@ export function Settings() {
                 Save changes
             </button>
             <p role="status" className="text-center text-muted">{status}</p>
+
+            <section className="mt-auto border-t border-gray-300 pt-5">
+                <h2 className="text-lg font-bold">Sensor</h2>
+                <p className="text-muted">
+                    {farm.last_reading === null ? "No figures yet" : `Last heard from ${timeAgo(farm.last_reading)}`}
+                </p>
+            </section>
         </main>
     );
 }
