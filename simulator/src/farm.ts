@@ -23,3 +23,11 @@ export function humidityAt(airTemp: number): number {
 export function lightAt(hour: number): number {
     return Math.max(0, 90000 * Math.sin(((hour - 6) / 12) * Math.PI));
 }
+
+
+export function rainfall(): number {
+    if (Math.random() < 0.02) {
+        return Math.random() * 10 + 5;
+    }
+    return 0;
+}
