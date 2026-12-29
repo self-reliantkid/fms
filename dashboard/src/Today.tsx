@@ -51,6 +51,7 @@ export function Today() {
 
                 if (response.ok) {
                     setData(body);
+                    setError(null);
                 } else {
                     setError(body.error);
                 }
@@ -60,6 +61,9 @@ export function Today() {
         }
 
         load();
+        const timer = setInterval(load, 30000);
+
+        return () => clearInterval(timer);
     }, []);
 
     if (error !== null) {
