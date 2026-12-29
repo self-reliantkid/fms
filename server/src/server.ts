@@ -19,10 +19,15 @@ app.put("/farms/:id", async (req, res) => {
         return;
     }
 
-    await db.execute({
+    const updated = await db.execute({
         sql: "UPDATE farms SET name = ?, zone = ?, soil_type = ? WHERE id = ?",
         args: [result.data.name, result.data.zone, result.data.soil_type, req.params.id],
     });
+
+    if (updated.rowsAffected === 0) {
+        res.status(400).json({ error: "farm not found" });
+        return;
+    }
 
     await db.execute({
         sql: "UPDATE plantings SET planted_on = ? WHERE farm_id = ?",
