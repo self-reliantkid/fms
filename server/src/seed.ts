@@ -50,6 +50,25 @@ await db.execute({
 });
 
 
+const windows = [
+    [1, 1, "forest", "major", "03-01", "04-30"],
+    [2, 1, "transition", "major", "03-15", "04-30"],
+    [3, 1, "coastal_savannah", "major", "03-25", "04-30"],
+    [4, 1, "guinea_sudan_savannah", "major", "05-25", "07-10"],
+    [5, 1, "forest", "minor", "07-15", "09-10"],
+    [6, 1, "transition", "minor", "07-15", "09-10"],
+    [7, 1, "coastal_savannah", "minor", "07-15", "08-15"],
+];
+
+for (const row of windows) {
+    await db.execute({
+        sql: `INSERT OR IGNORE INTO planting_windows (id, crop_id, zone, season, start_date, end_date)
+        VALUES (?, ?, ?, ?, ?, ?)`,
+        args: row,
+    });
+}
+
+
 const stages = await db.execute("SELECT stage, start_day, temp_warn FROM crop_stages");
 console.log(stages.rows);
 console.log("Seeded");

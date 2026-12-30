@@ -68,3 +68,15 @@ await db.execute(`
     planted_on TEXT NOT NULL
   ) STRICT
 `);
+
+
+await db.execute(`
+  CREATE TABLE IF NOT EXISTS planting_windows (
+    id INTEGER PRIMARY KEY,
+    crop_id INTEGER NOT NULL REFERENCES crops (id),
+    zone TEXT NOT NULL,
+    season TEXT NOT NULL,
+    start_date TEXT NOT NULL,
+    end_date TEXT NOT NULL
+  ) STRICT  
+`);
