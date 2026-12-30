@@ -42,3 +42,20 @@ export function checkSoilType(soilType: string): Check {
 
     return { name: "Soil type", result: "unknown", detail: "Soil type is not known yet." };
 }
+
+
+export function checkPh(ph: number | null, min: number, max: number): Check {
+    if (ph === null) {
+        return { name: "Soil pH", result: "unknown", detail: "No soil pH readings yet." };
+    }
+
+    if (ph < min) {
+        return { name: "Soil pH", result: "poor", detail: `Soil pH is ${ph.toFixed(1)}, which is too acidic for maize.` };
+    }
+
+    if (ph > max) {
+        return { name: "Soil pH", result: "poor", detail: `Soil pH is ${ph.toFixed(1)}, which is too alkaline for maize.` };
+    }
+
+    return { name: "Soil pH", result: "good", detail: `Soil pH is ${ph.toFixed(1)}, which suits maize.` };
+}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isOpen, nextWindow, checkSoilType, type PlantingWindow } from "./planting.ts";
+import { isOpen, nextWindow, checkSoilType, checkPh, type PlantingWindow } from "./planting.ts";
 
 
 const major: PlantingWindow = { season: "major", start_date: "03-25", end_date: "04-30" };
@@ -55,4 +55,26 @@ test("clay needs care for maize", () => {
 
 test("clay is Soil type", () => {
     assert.equal(checkSoilType("clay").name, "Soil type");
+});
+
+
+
+test("pH is null is unknown", () => {
+    assert.equal(checkPh(null, 5, 7).result, "unknown");
+});
+
+test("pH below min is poor", () => {
+    assert.equal(checkPh(4.5, 5, 7).result, "poor");
+});
+
+test("pH exactly at min is good", () => {
+    assert.equal(checkPh(5, 5, 7).result, "good");
+});
+
+test("pH exactly at max is good", () => {
+    assert.equal(checkPh(7, 5, 7).result, "good");
+});
+
+test("pH above max is poor", () => {
+    assert.equal(checkPh(7.1, 5, 7).result, "poor");
 });
