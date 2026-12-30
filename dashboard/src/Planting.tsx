@@ -39,10 +39,18 @@ export function Planting() {
         return <p>Loading...</p>;
     }
 
+    const colours = { plant: "bg-good", struggle: "bg-heat", wait: "bg-quiet" };
+    const colour = colours[data.answer.kind];
+
     return (
         <main className="flex flex-1 flex-col">
-            <h1>{data.answer.title}</h1>
-            <p>{data.answer.reason}</p>
+            <section className={`${colour} flex h-111 flex-col justify-between px-7 py-9 text-white`}>
+                <p className="text-[25px] font-bold">For your next crop</p>
+                <div>
+                    <h1 className="mb-4 text-[62px] leading-none font-extrabold tracking-tight">{data.answer.title}</h1>
+                    <p className="text-[21px] font-semibold">{data.answer.reason}</p>
+                </div>
+            </section>
         </main>
     );
 }
