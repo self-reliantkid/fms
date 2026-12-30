@@ -8,7 +8,7 @@ const germination: Stage = { stage: "germination", start_day: 0, irrigate_below_
 
 
 test("dry soil says irrigate", () => {
-    assert.deepEqual(getAdvice(flowering, 30, 31).map((a) => a.title), ["Irrigate tomorrow"]);
+    assert.deepEqual(getAdvice(flowering, 30, 31).map((a) => a.title), ["Irrigate today"]);
 }); 
 
 test("dry soil and 36 degC", () => {
