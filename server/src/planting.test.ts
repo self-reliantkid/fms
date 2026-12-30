@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isOpen, nextWindow, type PlantingWindow } from "./planting.ts";
+import { isOpen, nextWindow, checkSoilType, type PlantingWindow } from "./planting.ts";
 
 
 const major: PlantingWindow = { season: "major", start_date: "03-25", end_date: "04-30" };
@@ -38,4 +38,21 @@ test("in December the major season is next", () => {
 
 test("in January the major season is next", () => {
     assert.equal(nextWindow([major, minor], "01-10")?.season, "major")
+});
+
+
+test("loam is good for maize", () => {
+    assert.equal(checkSoilType("loam").result, "good");
+});
+
+test("sand is bad for maize", () => {
+    assert.equal(checkSoilType("sandy").result, "poor");
+});
+
+test("clay needs care for maize", () => {
+    assert.equal(checkSoilType("clay").result, "careful");
+});
+
+test("clay is Soil type", () => {
+    assert.equal(checkSoilType("clay").name, "Soil type");
 });
