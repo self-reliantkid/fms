@@ -1,8 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isOpen, type PlantingWindow } from "./planting.ts";
+import { isOpen, nextWindow, type PlantingWindow } from "./planting.ts";
+
 
 const major: PlantingWindow = { season: "major", start_date: "03-25", end_date: "04-30" };
+const minor: PlantingWindow = { season: "minor", start_date: "07-15", end_date: "08-15" };
+
 
 test("open in the middle of the window", () => {
     assert.equal(isOpen(major, "04-10"), true);
@@ -22,4 +25,17 @@ test("last day of the window", () => {
 
 test("the day after the end of the window", () => {
     assert.equal(isOpen(major, "05-01"), false);
+});
+
+
+test("in May the minor season is next", () => {
+    assert.equal(nextWindow([major, minor], "05-20")?.season, "minor");
+});
+
+test("in December the major season is next", () => {
+    assert.equal(nextWindow([major, minor], "12-29")?.season, "major")
+});
+
+test("in January the major season is next", () => {
+    assert.equal(nextWindow([major, minor], "01-10")?.season, "major")
 });
