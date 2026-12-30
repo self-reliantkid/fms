@@ -51,6 +51,14 @@ export function Planting() {
                     <p className="text-[21px] font-semibold">{data.answer.reason}</p>
                 </div>
             </section>
+            <section className="flex flex-col gap-6 px-7 py-8">
+                {data.checks.map((check) => (
+                    <div key={check.name}>
+                        <p className="text-[17px] text-muted">{check.name}</p>
+                        <p className="text-[21px] font-semibold">{check.detail}</p>
+                    </div>
+                ))}
+            </section>
         </main>
     );
 }
