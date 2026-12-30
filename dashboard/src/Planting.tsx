@@ -32,11 +32,18 @@ export function Planting() {
     }, []);
 
     if (error !== null) {
-        return <p>{error}</p>;
+        const offline = error === "can't reach the server";
+
+        return (
+            <main className="flex flex-1 flex-col justify-center gap-3 px-7">
+                <h1 className="text-4xl font-extrabold">{offline ? "Can't connect right now" : "Something went wrong"}</h1>
+                <p className="text-lg text-muted">{offline ? "Check your internet and try again." : "Please try again in a few minutes."}</p>
+            </main>
+        );
     }
 
     if (data === null) {
-        return <p>Loading...</p>;
+        return <main className="flex-1 p-7">Loading...</main>;
     }
 
     const colours = { plant: "bg-good", struggle: "bg-heat", wait: "bg-quiet" };

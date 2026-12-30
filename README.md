@@ -53,7 +53,7 @@ npm run dev
  
 Then open http://localhost:5173.
  
-To run the tests for the advice rules, use `npm test` in `server/`.
+To run the tests for the advice and planting rules, use `npm test` in `server/`.
  
 ## Where the crop data comes from
  
@@ -61,11 +61,10 @@ To run the tests for the advice rules, use `npm test` in `server/`.
 - FAO Crop Information, Maize: when to irrigate
 - Published studies on heat stress in maize: limits during flowering
  
-The start of flowering, and the simulator's drying and rain rates, are my own estimates.
+The start of flowering, and the simulator's drying and rain rates, are my own estimates. The guide gives some planting dates in words, such as "early" or "mid", so the exact days are my own reading.
  
 ## What's next
- 
-- Planting screen: does maize suit this farm, and is it the right season?
+
 - Pump control
 - A virtual ESP32 node in Wokwi
 - More Ghanaian crops
