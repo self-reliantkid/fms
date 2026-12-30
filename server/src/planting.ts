@@ -90,3 +90,29 @@ export function checkSeason(windows: PlantingWindow[], today: string): Check {
 
     return { name: "Season", result: "unknown", detail: "No planting dates for this zone yet." };
 }
+
+
+
+export type Answer = {
+    kind: "plant" | "wait" | "struggle";
+    title: string;
+    reason: string;
+};
+
+export function getAnswer(season: Check, soilType: Check, ph: Check, next: PlantingWindow | undefined): Answer {
+    const problem = [soilType, ph].find((check) => check.result === "poor");
+
+    if (problem) {
+        return { kind: "struggle", title: "Maize may struggle here", reason: problem.detail };
+    }
+
+    if (season.result === "good") {
+        return { kind: "plant", title: "Plant maize now", reason: season.detail };
+    }
+
+    if (next) {
+        return { kind: "wait", title: `Wait until ${formatDay(next.start_date)}`, reason: "It isn't planting time yet." };
+    }
+
+    return { kind: "wait", title: "No planting dates yet", reason: season.detail };
+}

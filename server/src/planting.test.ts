@@ -1,10 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isOpen, nextWindow, checkSoilType, checkPh, checkSeason, formatDay, type PlantingWindow } from "./planting.ts";
+import { isOpen, nextWindow, checkSoilType, checkPh, checkSeason, formatDay, getAnswer, type PlantingWindow } from "./planting.ts";
 
 
 const major: PlantingWindow = { season: "major", start_date: "03-25", end_date: "04-30" };
 const minor: PlantingWindow = { season: "minor", start_date: "07-15", end_date: "08-15" };
+const windows = [major, minor];
+const goodPh = checkPh(6, 5, 7);
 
 
 test("open in the middle of the window", () => {
@@ -95,4 +97,26 @@ test("next season", () => {
 
 test("season with empty list", () => {
     assert.equal(checkSeason([], "12-29").result, "unknown");
+});
+
+
+
+test("poor soil wins over a good season", () => {
+    const answer = getAnswer(checkSeason(windows, "04-10"), checkSoilType("sandy"), goodPh, nextWindow(windows, "04-10"));
+    assert.equal(answer.kind, "struggle");
+});
+
+test("good soil and good season", () => {
+    const answer = getAnswer(checkSeason(windows, "04-10"), checkSoilType("loam"), goodPh, nextWindow(windows, "04-10"));
+    assert.equal(answer.kind, "plant");
+});
+
+test("good soil, wait for next window", () => {
+    const answer = getAnswer(checkSeason(windows, "12-29"), checkSoilType("loam"), goodPh, nextWindow(windows, "12-29"));
+    assert.equal(answer.title, "Wait until 25 March");
+});
+
+test("bad pH", () => {
+    const answer = getAnswer(checkSeason(windows, "04-10"), checkSoilType("loam"), checkPh(4.5, 5, 7), nextWindow(windows, "04-10"));
+    assert.equal(answer.kind, "struggle");
 });
