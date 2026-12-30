@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isOpen, nextWindow, checkSoilType, checkPh, type PlantingWindow } from "./planting.ts";
+import { isOpen, nextWindow, checkSoilType, checkPh, checkSeason, formatDay, type PlantingWindow } from "./planting.ts";
 
 
 const major: PlantingWindow = { season: "major", start_date: "03-25", end_date: "04-30" };
@@ -77,4 +77,22 @@ test("pH exactly at max is good", () => {
 
 test("pH above max is poor", () => {
     assert.equal(checkPh(7.1, 5, 7).result, "poor");
+});
+
+
+
+test("date displays right format", () => {
+    assert.equal(formatDay("03-01"), "1 March");
+});
+
+test("open season", () => {
+    assert.equal(checkSeason([major, minor], "04-10").result, "good");
+});
+
+test("next season", () => {
+    assert.equal(checkSeason([major, minor], "12-29").detail, "The next season starts on 25 March.");
+});
+
+test("season with empty list", () => {
+    assert.equal(checkSeason([], "12-29").result, "unknown");
 });

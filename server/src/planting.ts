@@ -59,3 +59,34 @@ export function checkPh(ph: number | null, min: number, max: number): Check {
 
     return { name: "Soil pH", result: "good", detail: `Soil pH is ${ph.toFixed(1)}, which suits maize.` };
 }
+
+
+
+const months = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+];
+
+export function formatDay(date: string): string {
+    const [month, day] = date.split("-");
+
+    return `${Number(day)} ${months[Number(month) - 1]}`;
+}
+
+
+
+export function checkSeason(windows: PlantingWindow[], today: string): Check {
+    const open = windows.find((window) => isOpen(window, today));
+
+    if (open) {
+        return { name: "Season", result: "good", detail: `Planting time, until ${formatDay(open.end_date)}.` };
+    }
+
+    const next = nextWindow(windows, today);
+
+    if (next) {
+        return { name: "Season", result: "careful", detail: `The next season starts on ${formatDay(next.start_date)}.` };
+    }
+
+    return { name: "Season", result: "unknown", detail: "No planting dates for this zone yet." };
+}
