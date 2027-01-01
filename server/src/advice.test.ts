@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getAdvice, median, sensorAdvice, type Stage } from "./advice.ts";
+import { getAdvice, median, sensorAdvice, mostUrgent, type Stage } from "./advice.ts";
 
 
 const flowering: Stage = { stage: "flowering", start_day: 50, irrigate_below_percent: 50, temp_warn: 35, temp_serious: 38 };
@@ -51,4 +51,13 @@ test("no temperature gives only water advice", () => {
 test("readings 7 hours old say check your sensor", () => {
     const sevenHoursAgo = new Date(Date.now() - 7 * 60 * 60 * 1000).toISOString();
     assert.equal(sensorAdvice(sevenHoursAgo)?.title, "Check your sensor");
+});
+
+
+test("water comes before a quiet sensor", () => {
+    const list = [
+        { kind: "sensor" as const, title: "Check your sensor", reason: "" },
+        { kind: "water" as const, title: "Irrigate today", reason: "" },
+    ];
+    assert.equal(mostUrgent(list)?.kind, "water");
 });

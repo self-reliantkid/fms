@@ -36,7 +36,7 @@ export function getAdvice(stage: Stage, soilMoisture: number, airTemp: number | 
             reason: `Soil is at ${Math.round(soilMoisture)}%. It needs at least ${stage.irrigate_below_percent}%.`,
         });
     }
-    
+
     if (airTemp !== null) {
         if (stage.temp_serious !== null && airTemp >= stage.temp_serious) {
             advice.push({
@@ -91,4 +91,12 @@ export function median(values: number[]): number | null {
     }
 
     return (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+}
+
+
+
+export function mostUrgent(advice: Advice[]) {
+    const order = ["water", "heat", "sensor"];
+    const sorted = [...advice].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+    return sorted[0];
 }
