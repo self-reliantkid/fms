@@ -118,7 +118,9 @@ app.get("/farms/:id/advice", async (req, res) => {
         results.push({ crop: patch.crop, moisture: middle, stage: stage?.stage, days, advice });
     }
 
-    const all = results.flatMap((result) => result.advice ?? []);
+    const all = results.flatMap((result) =>
+        (result.advice ?? []).map((item) => ({ ...item, crop: result.crop }))
+    );
     const headline = mostUrgent(all) ?? null;
 
     res.json({ headline, patches: results });
