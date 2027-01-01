@@ -73,3 +73,19 @@ export function sensorAdvice(timeMeasured: string): Advice | null {
 
     return null;
 }
+
+
+
+export function median(values: number[]): number | null {
+    if (values.length === 0) {
+        return null;
+    }
+
+    const sorted = [...values].sort((a, b) => a - b);
+
+    if (sorted.length % 2 !== 0) {
+        return sorted[Math.floor(sorted.length / 2)];
+    }
+
+    return (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+}
