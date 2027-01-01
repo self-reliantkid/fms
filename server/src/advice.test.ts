@@ -42,3 +42,8 @@ test("original list unchanged", () => {
     median(values);
     assert.deepEqual(values, [10, 73, 56, 60]);
 })
+
+
+test("no temperature gives only water advice", () => {
+    assert.deepEqual(getAdvice(flowering, 30, null).map((a) => a.title), ["Irrigate today"]);
+});

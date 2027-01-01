@@ -1,7 +1,7 @@
 import express from "express";
 import { readingSchema } from "./reading.ts";
 import { db } from "./db.ts";
-import { daysSince, findStage, getAdvice, sensorAdvice, type Stage } from "./advice.ts";
+import { daysSince, findStage, getAdvice, sensorAdvice, median, type Stage } from "./advice.ts";
 import { farmSchema } from "./farm.ts";
 import { checkPh, checkSeason, checkSoilType, getAnswer, nextWindow, type SoilRating, type PlantingWindow } from "./planting.ts";
 
@@ -67,64 +67,44 @@ app.put("/farms/:id", async (req, res) => {
 
 
 app.get("/farms/:id/advice", async (req, res) => {
-    const plantings = await db.execute({
-        sql: `SELECT plantings.*, farms.name AS farm_name, crops.name AS crop_name
-        FROM plantings
-        JOIN farms ON farms.id = plantings.farm_id
-        JOIN crops ON crops.id = plantings.crop_id
-        WHERE plantings.farm_id = ?`,
+    const patches = await db.execute({
+        sql: `SELECT patches.id AS patch_id, crops.id AS crop_id, crops.name AS crop, plantings.planted_on FROM patches
+        JOIN crops ON crops.id = patches.crop_id JOIN plantings ON plantings.patch_id = patches.id
+        WHERE patches.farm_id = ?`,
         args: [req.params.id],
     });
 
-    if (plantings.rows.length === 0) {
-        res.status(404).json({ error: "nothing planted" });
-        return;
-    }
-
-    const planting = plantings.rows[0];
-
-    const cropStages = await db.execute({
-        sql: "SELECT * FROM crop_stages WHERE crop_id = ? ORDER BY start_day",
-        args: [Number(planting.crop_id)],
-    });
-
-    const newestReadings = await db.execute({
-        sql: `SELECT readings.* FROM readings
-        JOIN nodes ON nodes.id = readings.node_id
-        WHERE nodes.farm_id = ?
-        ORDER BY time_measured DESC
-        LIMIT 1`,
+    const weather = await db.execute({
+        sql: "SELECT air_temp_c FROM weather WHERE farm_id = ? ORDER BY time_measured DESC LIMIT 1",
         args: [req.params.id],
     });
+    const airTemp = weather.rows.length === 0 ? null : Number(weather.rows[0].air_temp_c);
 
-    if (newestReadings.rows.length === 0) {
-        res.status(404).json({ error: "no readings yet" });
-        return;
+    const results = [];
+
+    for (const patch of patches.rows) {
+        const moisture = await db.execute({
+            sql: `SELECT readings.soil_moisture_percent FROM readings
+            JOIN nodes ON nodes.id = readings.node_id
+            WHERE nodes.patch_id = ?`,
+            args: [patch.patch_id],
+        });
+
+        const values = moisture.rows.map((row) => Number(row.soil_moisture_percent));
+
+        const cropStages = await db.execute({
+            sql: "SELECT * FROM crop_stages WHERE crop_id = ? ORDER BY start_day",
+            args: [patch.crop_id],
+        });
+        const days = daysSince(String(patch.planted_on));
+        const stage = findStage(cropStages.rows as unknown as Stage[], days);
+        const middle = median(values);
+        const advice = middle === null || stage === undefined ? null : getAdvice(stage, middle, airTemp);
+
+        results.push({ crop: patch.crop, moisture: middle, stage: stage?.stage, days, advice });
     }
 
-    const reading = newestReadings.rows[0];
-    const days = daysSince(String(planting.planted_on));
-    const stage = findStage(cropStages.rows as unknown as Stage[], days);
-
-    if (stage === undefined) {
-        res.status(404).json({ error: "no stage found" });
-        return;
-    }
-
-    const quiet = sensorAdvice(String(reading.time_measured));
-    const advice = quiet !== null
-        ? [quiet]
-        : getAdvice(stage, Number(reading.soil_moisture_percent), Number(reading.air_temp_c));
-
-    res.json({
-        farm: planting.farm_name,
-        crop: planting.crop_name,
-        stage: stage.stage,
-        days,
-        irrigate_below_percent: stage.irrigate_below_percent,
-        advice,
-        reading,
-    });
+    res.json(results);
 });
 
 

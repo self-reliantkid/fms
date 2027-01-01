@@ -26,7 +26,7 @@ export function findStage(stages: Stage[], days: number): Stage | undefined {
 }
 
 
-export function getAdvice(stage: Stage, soilMoisture: number, airTemp: number): Advice[] {
+export function getAdvice(stage: Stage, soilMoisture: number, airTemp: number | null): Advice[] {
     const advice: Advice[] = [];
 
     if (soilMoisture < stage.irrigate_below_percent) {
@@ -36,19 +36,22 @@ export function getAdvice(stage: Stage, soilMoisture: number, airTemp: number): 
             reason: `Soil is at ${Math.round(soilMoisture)}%. It needs at least ${stage.irrigate_below_percent}%.`,
         });
     }
-    if (stage.temp_serious !== null && airTemp >= stage.temp_serious) {
-        advice.push({
-            kind: "heat",
-            title: "Dangerous heat",
-            reason: `It is ${Math.round(airTemp)}°C, which can harm your crops. Keep the soil moist.`,
-        });
-    }
-    else if (stage.temp_warn !== null && airTemp >= stage.temp_warn) {
-        advice.push({
-            kind: "heat",
-            title: "Keep the soil moist",
-            reason: `Temperature is at ${Math.round(airTemp)}°C. It is a very hot day.`,
-        })
+    
+    if (airTemp !== null) {
+        if (stage.temp_serious !== null && airTemp >= stage.temp_serious) {
+            advice.push({
+                kind: "heat",
+                title: "Dangerous heat",
+                reason: `It is ${Math.round(airTemp)}°C, which can harm your crops. Keep the soil moist.`,
+            });
+        }
+        else if (stage.temp_warn !== null && airTemp >= stage.temp_warn) {
+            advice.push({
+                kind: "heat",
+                title: "Keep the soil moist",
+                reason: `Temperature is at ${Math.round(airTemp)}°C. It is a very hot day.`,
+            })
+        }
     }
 
     return advice;
