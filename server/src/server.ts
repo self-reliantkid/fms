@@ -184,13 +184,16 @@ app.post("/readings", async (req, res) => {
     }
 
     await db.execute({
-        sql: `INSERT INTO readings (id, node_id, time_measured, soil_moisture_percent, air_temp_c, humidity_percent, light_lux, soil_ph)
-        VALUES (:id, :node, :time_measured, :soil_moisture_percent, :air_temp_c, :humidity_percent, :light_lux, :soil_ph)
-        ON CONFLICT (id) DO NOTHING`,
+        sql: `INSERT INTO readings (node_id, time_measured, soil_moisture_percent, soil_ph)
+        VALUES (:node, :time_measured, :soil_moisture_percent, :soil_ph)
+        ON CONFLICT (node_id) DO UPDATE SET
+        time_measured = excluded.time_measured, soil_moisture_percent = excluded.soil_moisture_percent, soil_ph = excluded.soil_ph
+        WHERE excluded.time_measured > readings.time_measured`,
         args: result.data,
     });
     res.json({ message: "got it" });
 });
+
 
 app.get("/readings", async (req, res) => {
     const result = await db.execute("SELECT * FROM readings");
