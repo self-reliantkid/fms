@@ -5,7 +5,7 @@ type Farm = {
     name: string;
     zone: string;
     soil_type: string;
-    planted_on: string;
+    plantings: { crop: string; planted_on: string }[];
     last_reading: string | null;
 };
 
@@ -94,10 +94,15 @@ export function Settings() {
                 </select>
             </label>
 
-            <label className="text-muted">
-                Planted on
-                <input type="date" className={`${fieldStyle} min-w-0 appearance-none`} value={farm.planted_on} onChange={(event) => setFarm({ ...farm, planted_on: event.target.value })} />
-            </label>
+            <div>
+                <p className="text-muted">Your crops</p>
+                {farm.plantings.map((planting) => (
+                    <p key={planting.crop}>
+                        <span className="font-bold capitalize">{planting.crop}: </span>planted{" "}
+                        {new Date(planting.planted_on).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
+                    </p>
+                ))}
+            </div>
 
             <button type="button" onClick={save} className="h-14 rounded-lg bg-irrigate text-lg font-bold text-white">
                 Save changes

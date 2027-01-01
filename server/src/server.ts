@@ -19,10 +19,11 @@ app.get("/", (req, res) => {
 
 app.get("/farms/:id", async (req, res) => {
     const farms = await db.execute({
-        sql: `SELECT farms.id, farms.name, farms.zone, farms.soil_type, plantings.crop_id, plantings.planted_on,
-        (SELECT MAX(time_measured) FROM readings JOIN nodes ON nodes.id = readings.node_id
-        WHERE nodes.farm_id = farms.id) AS last_reading
-        FROM farms LEFT JOIN plantings ON plantings.farm_id = farms.id WHERE farms.id = ?`,
+        sql: `SELECT farms.id, farms.name, farms.zone, farms.soil_type,
+        (SELECT MAX(time_measured) FROM readings 
+        JOIN nodes ON nodes.id = readings.node_id JOIN patches on patches.id = nodes.patch_id
+        WHERE patches.farm_id = farms.id) AS last_reading
+        FROM farms WHERE farms.id = ?`,
         args: [req.params.id],
     });
 
@@ -31,7 +32,14 @@ app.get("/farms/:id", async (req, res) => {
         return;
     }
 
-    res.json(farms.rows[0]);
+    const plantings = await db.execute({
+        sql: `SELECT crops.name AS crop, plantings.planted_on FROM plantings
+        JOIN patches ON patches.id = plantings.patch_id JOIN crops ON crops.id = patches.crop_id
+        WHERE patches.farm_id = ? ORDER BY crops.id`,
+        args: [req.params.id],
+    });
+
+    res.json({ ...farms.rows[0], plantings: plantings.rows });
 });
 
 
@@ -52,11 +60,6 @@ app.put("/farms/:id", async (req, res) => {
         res.status(404).json({ error: "farm not found" });
         return;
     }
-
-    await db.execute({
-        sql: "UPDATE plantings SET planted_on = ? WHERE farm_id = ?",
-        args: [result.data.planted_on, req.params.id],
-    });
 
     res.json({ message: "saved" })
 });
@@ -139,7 +142,7 @@ app.get("/farms/:id/planting", async (req, res) => {
 
     const farm = farms.rows[0];
 
-    
+
     const windows = await db.execute({
         sql: "SELECT season, start_date, end_date FROM planting_windows WHERE crop_id = ? AND zone = ?",
         args: [1, String(farm.zone)],
