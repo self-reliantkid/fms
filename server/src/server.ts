@@ -3,14 +3,37 @@ import { readingSchema } from "./reading.ts";
 import { db } from "./db.ts";
 import { daysSince, findStage, getAdvice, sensorAdvice, type Stage } from "./advice.ts";
 import { farmSchema } from "./farm.ts";
-import { checkPh, checkSeason, checkSoilType, getAnswer, nextWindow, type PlantingWindow } from "./planting.ts";
+import { checkPh, checkSeason, checkSoilType, getAnswer, nextWindow, type SoilRating, type PlantingWindow } from "./planting.ts";
+
 
 const app = express();
 app.use(express.json());
 
+
+
 app.get("/", (req, res) => {
     res.send("FMS is running");
 });
+
+
+
+app.get("/farms/:id", async (req, res) => {
+    const farms = await db.execute({
+        sql: `SELECT farms.id, farms.name, farms.zone, farms.soil_type, plantings.crop_id, plantings.planted_on,
+        (SELECT MAX(time_measured) FROM readings JOIN nodes ON nodes.id = readings.node_id
+        WHERE nodes.farm_id = farms.id) AS last_reading
+        FROM farms LEFT JOIN plantings ON plantings.farm_id = farms.id WHERE farms.id = ?`,
+        args: [req.params.id],
+    });
+
+    if (farms.rows.length === 0) {
+        res.status(404).json({ error: "farm not found" });
+        return;
+    }
+
+    res.json(farms.rows[0]);
+});
+
 
 
 app.put("/farms/:id", async (req, res) => {
@@ -38,23 +61,6 @@ app.put("/farms/:id", async (req, res) => {
     res.json({ message: "saved" })
 });
 
-
-app.get("/farms/:id", async (req, res) => {
-    const farms = await db.execute({
-        sql: `SELECT farms.id, farms.name, farms.zone, farms.soil_type, plantings.crop_id, plantings.planted_on,
-        (SELECT MAX(time_measured) FROM readings JOIN nodes ON nodes.id = readings.node_id
-        WHERE nodes.farm_id = farms.id) AS last_reading
-        FROM farms LEFT JOIN plantings ON plantings.farm_id = farms.id WHERE farms.id = ?`,
-        args: [req.params.id],
-    });
-
-    if (farms.rows.length === 0) {
-        res.status(404).json({ error: "farm not found" });
-        return;
-    }
-
-    res.json(farms.rows[0]);
-});
 
 
 app.get("/farms/:id/advice", async (req, res) => {
@@ -119,6 +125,7 @@ app.get("/farms/:id/advice", async (req, res) => {
 });
 
 
+
 app.get("/farms/:id/planting", async (req, res) => {
     const farms = await db.execute({
         sql: "SELECT zone, soil_type FROM farms WHERE id = ?",
@@ -131,18 +138,25 @@ app.get("/farms/:id/planting", async (req, res) => {
     }
 
     const farm = farms.rows[0];
+
+    
     const windows = await db.execute({
         sql: "SELECT season, start_date, end_date FROM planting_windows WHERE crop_id = ? AND zone = ?",
         args: [1, String(farm.zone)],
     });
 
-    const phResult = await db.execute({
-        sql: `SELECT AVG(soil_ph) AS average FROM (
-        SELECT readings.soil_ph FROM readings JOIN nodes ON nodes.id = readings.node_id
-        WHERE nodes.farm_id = ? ORDER BY time_measured DESC LIMIT 24
-        )`,
-        args: [req.params.id],
+    const today = new Date().toISOString().slice(5, 10);
+    const windowList = windows.rows as unknown as PlantingWindow[];
+    const season = checkSeason(windowList, today);
+
+
+    const soils = await db.execute({
+        sql: "SELECT rating, reason FROM crop_soils WHERE crop_id = ? AND soil_type = ?",
+        args: [1, String(farm.soil_type)],
     });
+
+    const soilType = checkSoilType(soils.rows[0] as unknown as SoilRating | undefined);
+
 
     const crops = await db.execute({
         sql: "SELECT name, ph_min, ph_max FROM crops WHERE id = ?",
@@ -150,20 +164,22 @@ app.get("/farms/:id/planting", async (req, res) => {
     });
 
     const crop = crops.rows[0];
-    const today = new Date().toISOString().slice(5, 10);
+
+    const phResult = await db.execute({
+        sql: `SELECT AVG(readings.soil_ph) AS average FROM readings 
+        JOIN nodes ON nodes.id = readings.node_id JOIN patches ON patches.id = nodes.patch_id
+        WHERE patches.farm_id = ? AND patches.crop_id = ?`,
+        args: [req.params.id, 1],
+    });
 
     const average = phResult.rows[0].average;
     const ph = average === null ? null : Number(average);
-
-    const windowList = windows.rows as unknown as PlantingWindow[];
-
-    const season = checkSeason(windowList, today);
-    const soilType = checkSoilType(String(farm.soil_type));
     const phCheck = checkPh(ph, Number(crop.ph_min), Number(crop.ph_max));
-    const answer = getAnswer(season, soilType, phCheck, nextWindow(windowList, today));
 
+    const answer = getAnswer(season, soilType, phCheck, nextWindow(windowList, today));
     res.json({ crop: crop.name, answer, checks: [season, soilType, phCheck] });
 });
+
 
 
 app.post("/readings", async (req, res) => {
@@ -193,6 +209,7 @@ app.post("/readings", async (req, res) => {
     });
     res.json({ message: "got it" });
 });
+
 
 
 app.get("/readings", async (req, res) => {
