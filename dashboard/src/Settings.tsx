@@ -87,6 +87,7 @@ export function Settings() {
             <label className="text-muted">
                 Soil type
                 <select className={fieldStyle} value={farm.soil_type} onChange={(event) => setFarm({ ...farm, soil_type: event.target.value })}>
+                    <option value="sandy_loam">Sandy Loam</option>
                     <option value="loam">Loam</option>
                     <option value="sandy">Sandy</option>
                     <option value="clay">Clay</option>
