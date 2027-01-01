@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getAdvice, median, type Stage } from "./advice.ts";
+import { getAdvice, median, sensorAdvice, type Stage } from "./advice.ts";
 
 
 const flowering: Stage = { stage: "flowering", start_day: 50, irrigate_below_percent: 50, temp_warn: 35, temp_serious: 38 };
@@ -46,4 +46,9 @@ test("original list unchanged", () => {
 
 test("no temperature gives only water advice", () => {
     assert.deepEqual(getAdvice(flowering, 30, null).map((a) => a.title), ["Irrigate today"]);
+});
+
+test("readings 7 hours old say check your sensor", () => {
+    const sevenHoursAgo = new Date(Date.now() - 7 * 60 * 60 * 1000).toISOString();
+    assert.equal(sensorAdvice(sevenHoursAgo)?.title, "Check your sensor");
 });
