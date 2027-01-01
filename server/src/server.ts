@@ -92,14 +92,28 @@ app.get("/farms/:id/advice", async (req, res) => {
 
         const values = moisture.rows.map((row) => Number(row.soil_moisture_percent));
 
+        const latest = await db.execute({
+            sql: `SELECT MAX(readings.time_measured) AS newest FROM readings
+            JOIN nodes ON nodes.id = readings.node_id
+            WHERE nodes.patch_id = ?`,
+            args: [patch.patch_id],
+        });
+
+        const newest = latest.rows[0].newest;
+
+        const quiet = newest === null ? null : sensorAdvice(String(newest));
+
         const cropStages = await db.execute({
             sql: "SELECT * FROM crop_stages WHERE crop_id = ? ORDER BY start_day",
             args: [patch.crop_id],
         });
+
         const days = daysSince(String(patch.planted_on));
         const stage = findStage(cropStages.rows as unknown as Stage[], days);
         const middle = median(values);
-        const advice = middle === null || stage === undefined ? null : getAdvice(stage, middle, airTemp);
+
+        const advice = quiet !== null ? [quiet]
+            : middle === null || stage === undefined ? null : getAdvice(stage, middle, airTemp);
 
         results.push({ crop: patch.crop, moisture: middle, stage: stage?.stage, days, advice });
     }
