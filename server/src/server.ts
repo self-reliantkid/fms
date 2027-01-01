@@ -1,7 +1,7 @@
 import express from "express";
 import { readingSchema } from "./reading.ts";
 import { db } from "./db.ts";
-import { daysSince, findStage, getAdvice, sensorAdvice, median, type Stage } from "./advice.ts";
+import { daysSince, findStage, getAdvice, sensorAdvice, median, type Stage, mostUrgent } from "./advice.ts";
 import { farmSchema } from "./farm.ts";
 import { checkPh, checkSeason, checkSoilType, getAnswer, nextWindow, type SoilRating, type PlantingWindow } from "./planting.ts";
 
@@ -118,7 +118,10 @@ app.get("/farms/:id/advice", async (req, res) => {
         results.push({ crop: patch.crop, moisture: middle, stage: stage?.stage, days, advice });
     }
 
-    res.json(results);
+    const all = results.flatMap((result) => result.advice ?? []);
+    const headline = mostUrgent(all) ?? null;
+
+    res.json({ headline, patches: results });
 });
 
 
