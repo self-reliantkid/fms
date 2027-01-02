@@ -68,6 +68,16 @@ app.put("/farms/:id", async (req, res) => {
 
 
 app.get("/farms/:id/advice", async (req, res) => {
+    const farm = await db.execute({
+        sql: `SELECT name FROM farms WHERE id = ?`,
+        args: [req.params.id],
+    });
+
+    if (farm.rows.length === 0) {
+        res.status(404).json({ error: "farm not found" });
+        return;
+    }
+
     const patches = await db.execute({
         sql: `SELECT patches.id AS patch_id, crops.id AS crop_id, crops.name AS crop, plantings.planted_on FROM patches
         JOIN crops ON crops.id = patches.crop_id JOIN plantings ON plantings.patch_id = patches.id
@@ -76,7 +86,7 @@ app.get("/farms/:id/advice", async (req, res) => {
     });
 
     const weather = await db.execute({
-        sql: "SELECT air_temp_c FROM weather WHERE farm_id = ? AND time_measured <= ? ORDER BY time_measured DESC LIMIT 1",
+        sql: "SELECT air_temp_c, humidity_percent, solar_wm2, time_measured FROM weather WHERE farm_id = ? AND time_measured <= ? ORDER BY time_measured DESC LIMIT 1",
         args: [req.params.id, new Date().toISOString()],
     });
     const airTemp = weather.rows.length === 0 ? null : Number(weather.rows[0].air_temp_c);
@@ -116,7 +126,7 @@ app.get("/farms/:id/advice", async (req, res) => {
         const advice = quiet !== null ? [quiet]
             : middle === null || stage === undefined ? null : getAdvice(stage, middle, airTemp);
 
-        results.push({ crop: patch.crop, moisture: middle, stage: stage?.stage, days, advice });
+        results.push({ crop: patch.crop, moisture: middle, stage: stage?.stage, days, advice, irrigate_below_percent: stage?.irrigate_below_percent, last_reading: latest.rows[0].newest });
     }
 
     const all = results.flatMap((result) =>
@@ -124,7 +134,10 @@ app.get("/farms/:id/advice", async (req, res) => {
     );
     const headline = mostUrgent(all) ?? null;
 
-    res.json({ headline, patches: results });
+    const sensor = all.find((item) => item.kind === "sensor");
+    const warning = sensor && headline && headline.kind !== "sensor" ? `Check your ${sensor.crop} sensor` : null;
+
+    res.json({ headline, warning, patches: results, weather: weather.rows[0] ?? null, farm: farm.rows[0].name });
 });
 
 
