@@ -8,7 +8,9 @@ await db.execute(`
     id INTEGER PRIMARY KEY,
     name TEXT NOT NULL,
     zone TEXT NOT NULL,
-    soil_type TEXT NOT NULL
+    soil_type TEXT NOT NULL,
+    latitude REAL NOT NULL,
+    longitude REAL NOT NULL
   ) STRICT
 `);
 

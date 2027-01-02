@@ -4,6 +4,7 @@ import { db } from "./db.ts";
 import { daysSince, findStage, getAdvice, sensorAdvice, median, type Stage, mostUrgent } from "./advice.ts";
 import { farmSchema } from "./farm.ts";
 import { checkPh, checkSeason, checkSoilType, getAnswer, nextWindow, type SoilRating, type PlantingWindow } from "./planting.ts";
+import { updateWeather } from "./weather.ts";
 
 
 const app = express();
@@ -75,8 +76,8 @@ app.get("/farms/:id/advice", async (req, res) => {
     });
 
     const weather = await db.execute({
-        sql: "SELECT air_temp_c FROM weather WHERE farm_id = ? ORDER BY time_measured DESC LIMIT 1",
-        args: [req.params.id],
+        sql: "SELECT air_temp_c FROM weather WHERE farm_id = ? AND time_measured <= ? ORDER BY time_measured DESC LIMIT 1",
+        args: [req.params.id, new Date().toISOString()],
     });
     const airTemp = weather.rows.length === 0 ? null : Number(weather.rows[0].air_temp_c);
 
@@ -219,6 +220,10 @@ app.get("/readings", async (req, res) => {
     res.json(result.rows);
 });
 
+
+
 app.listen(3001, () => {
     console.log("Listening on http://localhost:3001");
+    updateWeather();
+    setInterval(updateWeather, 3600 * 1000);
 });

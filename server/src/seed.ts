@@ -2,15 +2,16 @@ import { db } from "./db.ts";
 
 
 const farms = [
-    [1, "Accra Farm", "coastal_savannah", "sandy_loam"],
-    [2, "Kumasi Farm", "forest", "sandy_loam"],
-    [3, "Sunyani Farm", "transition", "sandy_loam"],
-    [4, "Tamale Farm", "guinea_sudan_savannah", "sandy_loam"]
+    [1, "Accra Farm", "coastal_savannah", "sandy_loam", 5.60, -0.19],
+    [2, "Kumasi Farm", "forest", "sandy_loam", 6.69, -1.62],
+    [3, "Sunyani Farm", "transition", "sandy_loam", 7.34, -2.33],
+    [4, "Tamale Farm", "guinea_sudan_savannah", "sandy_loam", 9.40, -0.84],
+    [5, "Legon Farm", "coastal_savannah", "sandy_loam", 5.635, -0.185]
 ];
 
 for (const farm of farms) {
     await db.execute({
-        sql: "INSERT OR IGNORE INTO farms (id, name, zone, soil_type) VALUES (?, ?, ?, ?)",
+        sql: "INSERT OR IGNORE INTO farms (id, name, zone, soil_type, latitude, longitude) VALUES (?, ?, ?, ?, ?, ?)",
         args: farm,
     });
 }
